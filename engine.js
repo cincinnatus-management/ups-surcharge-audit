@@ -85,8 +85,8 @@
     service: ['service', 'service level', 'service type', 'level'],
     zone: ['zone', 'dest zone', 'destination zone'],
     weight: ['weight', 'billed weight', 'billable weight'],
-    chargeDescription: ['charge description', 'charge desc', 'description', 'charge type', 'fee description'],
-    chargeAmount: ['charge amount', 'amount', 'charge', 'fee amount', 'cost'],
+    chargeDescription: ['charge description', 'charge desc', 'surcharge description', 'surcharge', 'description', 'charge type', 'fee description', 'charge name', 'optional service'],
+    chargeAmount: ['billed amount', 'net amount', 'net charge', 'charge amount', 'billed charge', 'net charge amount', 'amount', 'charge', 'fee amount', 'cost', 'usd amount', 'extended price'],
     packageCount: ['package count', 'packages', 'pkg count', 'number of packages'],
   };
 
@@ -97,6 +97,7 @@
   function mapHeaders(headerRow, headerMap) {
     var used = {}, map = {};
     var normalized = headerRow.map(normalizeHeader);
+    // Pass 1: exact match (highest confidence)
     Object.keys(headerMap).forEach(function (role) {
       var aliases = headerMap[role];
       for (var a = 0; a < aliases.length; a++) {
@@ -113,7 +114,39 @@
         if (found) break;
       }
     });
+    // Pass 2: substring match for the roles still unmapped (e.g. "Billed Amount", "Net Charge", "Surcharge Description").
+    // Longer aliases are tried first so "charge amount" wins over the generic "charge"/"amount".
+    Object.keys(headerMap).forEach(function (role) {
+      if (map[role] !== undefined) return;
+      var aliases = headerMap[role].slice().sort(function (x, y) { return y.length - x.length; });
+      for (var a = 0; a < aliases.length; a++) {
+        var hit = -1;
+        for (var i = 0; i < normalized.length; i++) {
+          if (used[i]) continue;
+          var h = normalized[i];
+          if (h.indexOf(aliases[a]) !== -1 || aliases[a].indexOf(h) !== -1) {
+            hit = i;
+            break;
+          }
+        }
+        if (hit !== -1) { map[role] = hit; used[hit] = true; break; }
+      }
+    });
     return map;
+  }
+
+  // Parse a money string. Returns null when the cell is blank or not a number; keeps negative (credit) values.
+  function parseMoney(raw) {
+    var s = String(raw === undefined || raw === null ? '' : raw).trim();
+    if (!s) return null;
+    var neg = false;
+    if (/^\(.*\)$/.test(s)) { neg = true; s = s.slice(1, -1); }
+    s = s.replace(/[$,\s]/g, '');
+    if (s.charAt(0) === '-') { neg = true; s = s.slice(1); }
+    if (s === '') return null;
+    var n = parseFloat(s);
+    if (!isFinite(n)) return null;
+    return Math.round((neg ? -n : n) * 100) / 100;
   }
 
   // Detect if CSV is UPS Billing Center format
@@ -160,7 +193,8 @@
       var shipDate = get('shipDate');
       var service = get('service');
       var chargeDesc = get('chargeDescription');
-      var chargeAmt = parseFloat(get('chargeAmount').replace(/[$,]/g, '')) || 0;
+      var chargeAmt = parseMoney(get('chargeAmount'));
+      if (chargeAmt === null) return; // No usable amount on this row
       var zone = get('zone');
       var weight = get('weight');
       var pkgCount = parseInt(get('packageCount')) || 1;
@@ -215,7 +249,8 @@
       var shipDate = get('shipDate');
       var service = get('service');
       var chargeDesc = get('chargeDescription');
-      var chargeAmt = parseFloat(get('chargeAmount').replace(/[$,]/g, '')) || 0;
+      var chargeAmt = parseMoney(get('chargeAmount'));
+      if (chargeAmt === null) return; // No usable amount on this row
       var zone = get('zone');
       var weight = get('weight');
       
@@ -251,21 +286,23 @@
         trackingNumber: ['tracking number', 'tracking'],
         shipDate: ['ship date', 'date', 'pickup date'],
         chargeDescription: ['charge description', 'description', 'charge'],
-        chargeAmount: ['charge amount', 'amount', 'charge', 'cost'],
+        chargeAmount: ['billed amount', 'net charge', 'net amount', 'charge amount', 'amount', 'charge', 'cost'],
       });
       var dataRows = rows.slice(1);
       var parsed = [];
       dataRows.forEach(function(row, idx) {
         var get = function(role) { 
-          var col = headerMap[role]; 
-          return col !== undefined ? (row[col] || '').trim() : ''; 
+          var col = headerMap[role];
+          return col !== undefined ? (row[col] || '').trim() : '';
         };
+        var amt = parseMoney(get('chargeAmount'));
+        if (amt === null) return;
         parsed.push({
           rowNum: idx + 2,
           trackingNumber: get('trackingNumber'),
           shipDate: get('shipDate'),
           chargeDescription: get('chargeDescription'),
-          chargeAmount: parseFloat(get('chargeAmount').replace(/[$,]/g, '')) || 0,
+          chargeAmount: amt,
           packageCount: 1,
           _raw: row
         });
@@ -283,6 +320,7 @@
     csvEscape: csvEscape,
     normalizeHeader: normalizeHeader,
     mapHeaders: mapHeaders,
+    parseMoney: parseMoney,
     detectUPSBillingFormat: detectUPSBillingFormat,
     detectFedExFormat: detectFedExFormat,
     parseUPSBillingCSV: parseUPSBillingCSV,

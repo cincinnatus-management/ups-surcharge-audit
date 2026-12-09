@@ -185,7 +185,8 @@
     
     // Limitations
     limitationsEl.innerHTML = 
-      '<strong>Limitations:</strong> ' + s.disclaimer;
+      '<strong>Limitations:</strong> ' + s.disclaimer +
+      (s.unmatched > 0 ? ' <strong>' + s.unmatched + ' row(s) had no matching surcharge in the schedule and were not checked.</strong>' : '');
     
     // Flagged Table
     var flaggedRows = checkResult.results.filter(function(r) { return r.isFlagged; });
@@ -206,7 +207,7 @@
           '<td>' + escapeHtml(r.chargeDescription) + '</td>' +
           '<td class="currency">$' + r.actualAmount.toFixed(2) + '</td>' +
           '<td class="currency">' + (r.expectedAmount !== null ? '$' + r.expectedAmount.toFixed(2) : 'N/A') + '</td>' +
-          '<td class="currency variance">' + (r.variance !== null ? (r.variance > 0 ? '+' : '') + '$' + r.variance.toFixed(2) : 'N/A') + '</td>' +
+          '<td class="currency">' + (r.variance !== null ? (r.variance > 0 ? '+' : '-') + '$' + Math.abs(r.variance).toFixed(2) : 'N/A') + '</td>' +
           '<td class="variance">' + (r.variancePct !== null ? (r.variancePct > 0 ? '+' : '') + r.variancePct.toFixed(2) + '%' : 'N/A') + '</td>' +
           '<td>' + escapeHtml(r.scheduleUsed) + '</td>' +
           '<td>' + escapeHtml(r.flagReason) + (r.limitations.length ? ' — ' + r.limitations.join('; ') : '') + '</td>';
@@ -227,7 +228,7 @@
         '<td>' + escapeHtml(r.chargeDescription) + '</td>' +
         '<td class="currency">$' + r.actualAmount.toFixed(2) + '</td>' +
         '<td class="currency">' + (r.expectedAmount !== null ? '$' + r.expectedAmount.toFixed(2) : 'N/A') + '</td>' +
-        '<td class="currency variance">' + (r.variance !== null ? (r.variance > 0 ? '+' : '') + '$' + r.variance.toFixed(2) : 'N/A') + '</td>' +
+        '<td class="currency">' + (r.variance !== null ? (r.variance > 0 ? '+' : '-') + '$' + Math.abs(r.variance).toFixed(2) : 'N/A') + '</td>' +
         '<td class="variance">' + (r.variancePct !== null ? (r.variancePct > 0 ? '+' : '') + r.variancePct.toFixed(2) + '%' : 'N/A') + '</td>' +
         '<td>' + escapeHtml(r.scheduleUsed) + '</td>' +
         '<td>' + (r.isFlagged ? '<span class="flag-badge">YES</span>' : '<span class="clean-badge">NO</span>') + '</td>';

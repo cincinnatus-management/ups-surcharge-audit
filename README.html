@@ -106,7 +106,7 @@
 
       <section id="schedule-data">
         <h2>Schedule Data &amp; Sources</h2>
-        <p><strong>CRITICAL:</strong> All 2027 surcharge amounts are <strong>THIRD-PARTY SOURCED</strong> and <strong>NOT</strong> from UPS or FedEx primary publications.</p>
+        <p><strong>CRITICAL:</strong> <strong>UPS</strong> 2027 surcharge amounts are <strong>THIRD-PARTY SOURCED</strong> and not from a UPS primary publication. <strong>FedEx</strong> amounts are transcribed from <strong>FedEx's own published document</strong>.</p>
 
         <h3>UPS</h3>
         <ul>
@@ -118,10 +118,10 @@
 
         <h3>FedEx</h3>
         <ul>
-          <li><strong>Source:</strong> Industry publications, carrier announcements (third-party).</li>
+          <li><strong>Source:</strong> FedEx's own "2027 changes to FedEx surcharges &amp; fees" document (2026 and 2027 columns).</li>
           <li><strong>Read date:</strong> 2026-12-09</li>
-          <li><strong>Effective date:</strong> 2027-01-04 (GRI)</li>
-          <li><strong>Primary source status:</strong> FedEx's own 2027 rate guide not yet published as of read date.</li>
+          <li><strong>Effective date:</strong> 2027-01-04</li>
+          <li><strong>Primary source status:</strong> Carrier-published. The amounts below match the FedEx document as read on 2026-12-09.</li>
         </ul>
 
         <h3>UPS 2026 → 2027 Surcharge Changes (Third-Party, Read 2026-12-09)</h3>
@@ -146,6 +146,30 @@
           </tbody>
         </table>
         <p><em>Also changing 2026-12-21: Area Surcharge ZIP list, ZIP-to-zone alignment, Additional Handling min billable weight 40→50 lb.</em></p>
+
+        <h3>FedEx 2026 → 2027 Surcharge Changes (from FedEx's own "2027 changes to FedEx surcharges &amp; fees" document, read 2026-12-09; effective 2027-01-04)</h3>
+        <table>
+          <thead>
+            <tr><th>Surcharge</th><th>2026</th><th>2027 (from 01/04)</th></tr>
+          </thead>
+          <tbody>
+            <tr><td>Address Correction</td><td>$25.50</td><td>$27.00</td></tr>
+            <tr><td>Residential Delivery Charge</td><td>$6.95</td><td>$7.35</td></tr>
+            <tr><td>Delivery Signature Options - Adult Signature Required</td><td>$10.00</td><td>$10.60</td></tr>
+            <tr><td>Delivery Signature Options - Direct Signature Required</td><td>$7.60</td><td>$8.15</td></tr>
+            <tr><td>Delivery Signature Options - Indirect Signature Required</td><td>$8.05</td><td>$8.05</td></tr>
+            <tr><td>Missing or Invalid Account Number</td><td>$25.50</td><td>$27.00</td></tr>
+            <tr><td>Payer Rebilling</td><td>$25.50</td><td>$27.00</td></tr>
+            <tr><td>Reroute of Shipment</td><td>$25.50</td><td>$27.00</td></tr>
+            <tr><td>Declared Value (per $100)</td><td>$1.65</td><td>$1.80</td></tr>
+            <tr><td>Declared Value Minimum</td><td>$4.95</td><td>$5.40</td></tr>
+            <tr><td>Delivery Area Surcharge (Residential)</td><td>$6.60</td><td>$7.00</td></tr>
+            <tr><td>Delivery Area Surcharge (Extended Residential)</td><td>$8.80</td><td>$9.60</td></tr>
+            <tr><td>Ground Unauthorized Package</td><td>$1,875.00</td><td>$1,975.00</td></tr>
+            <tr><td>Return Pickup (Billable Stamps)</td><td>$4.25</td><td>$4.50</td></tr>
+          </tbody>
+        </table>
+        <p><em>Delivery Area Surcharges are ZIP-based; this tool does not know which ZIPs apply and cannot confirm a DAS charge is owed. Commercial DAS amounts are not tabulated.</em></p>
       </section>
 
       <section id="limitations">
@@ -153,7 +177,8 @@
         <ul>
           <li><strong>NOT AFFILIATED WITH UPS OR FEDEX.</strong> This is an independent informational tool by Cincinnatus Management LLC.</li>
           <li><strong>Flags are NOT findings.</strong> A flag means the invoice amount differs from the published Daily Rate schedule on the ship date. Negotiated accounts may lawfully pay different (lower or capped) amounts.</li>
-          <li><strong>Third-party schedules only.</strong> 2027 amounts sourced from D'Arrigo Consulting, ShipScience, Logistics Management, eComparcel Partners (read 2026-12-09). Primary-source confirmation from carriers' own guides still owed.</li>
+          <li><strong>Schedule sources differ by carrier.</strong> <strong>UPS</strong> 2027 amounts are third-party sourced (D'Arrigo Consulting, ShipScience, Logistics Management, eComparcel Partners; read 2026-12-09) and have not been checked against UPS's own 2027 guide (due 2026-12-21). <strong>FedEx</strong> amounts are transcribed from FedEx's own "2027 changes to FedEx surcharges &amp; fees" document (read 2026-12-09).</li>
+          <li><strong>Below-schedule amounts, credits, and rows the tool cannot check are never counted as overcharges.</strong> A row is flagged only when the billed amount is above the Daily Rate schedule in force on the ship date.</li>
           <li><strong>Not checkable by this tool:</strong>
             <ul>
               <li>Fuel surcharge (weekly-indexed, not in static schedule)</li>
@@ -190,14 +215,14 @@
 
       <section id="faq">
         <h2>FAQ</h2>
-        <h3>Why does my negotiated rate show as a flag?</h3>
-        <p>The tool compares against <em>published Daily Rates</em>. If you have a negotiated discount or cap, your invoice amount will correctly differ from the published schedule. This is not an error—it's expected. Use the flag as a prompt to verify your contract terms.</p>
+        <h3>What does a flag mean if I have a negotiated rate?</h3>
+        <p>A flag means the billed amount is <em>above</em> the published Daily Rate schedule in force on the ship date. Amounts below the published rate (your negotiated discount) are not flagged. If a line item is above the Daily Rate on your invoice, verify it against your contract before treating it as an overcharge.</p>
 
         <h3>Can this tool file claims for me?</h3>
         <p>No. UPS requires the payer to request refunds; that needs shipper account access. This tool only prepares a flagged CSV you can use as a claim pack for manual filing in UPS Billing Center.</p>
 
         <h3>What if the 2027 amounts are wrong?</h3>
-        <p>They are third-party sourced. The tool labels every amount with its source and read date. When UPS/FedEx publish their official 2027 guides, the data will be updated. Check the <a href="https://github.com/cincinnatus-management/ups-surcharge-audit" target="_blank" rel="noopener">GitHub repo</a> for updates.</p>
+        <p>FedEx amounts come from FedEx's own published surcharge-change document. UPS 2027 amounts are third-party sourced and are labelled as such. The tool labels every amount with its source and read date; UPS rows will be re-checked against UPS's own 2027 guide when it is published (due 2026-12-21). Check the <a href="https://github.com/cincinnatus-management/ups-surcharge-audit" target="_blank" rel="noopener">GitHub repo</a> for updates.</p>
 
         <h3>Does it work for international shipments?</h3>
         <p>The schedules include some international surcharges (e.g., Worldwide Express family). For other international services, the tool may not have schedule data and will note "No matching surcharge in schedule."</p>
@@ -213,6 +238,14 @@
           <li>Flagged/clean row display with variance calculation</li>
           <li>CSV and text export</li>
           <li>Full disclaimer banner and limitations documentation</li>
+        </ul>
+        <h3>v1.0.1 (2026-12-09)</h3>
+        <ul>
+          <li>Fix: amount and date columns with non-exact header names (e.g. "Billed Amount", "Net Charge", "Pickup Date") were not recognised, which made rows read as $0.00 and nearly every row show as a flag.</li>
+          <li>Fix: dates are read as month-first (US invoice format); impossible dates are reported as unchecked instead of silently reinterpreted.</li>
+          <li>Fix: FedEx schedule replaced with the amounts printed in FedEx's own "2027 changes to FedEx surcharges &amp; fees" document (the previous figures were wrong).</li>
+          <li>Change: a row is flagged only when billed above the Daily Rate in force on the ship date; credits and below-schedule rows are no longer flagged.</li>
+          <li>Added: tests (node tests/run.mjs) covering header mapping, dates, classification, and schedule integrity.</li>
         </ul>
       </section>
     </article>
@@ -231,7 +264,7 @@
         <span class="sep">|</span>
         <a href="https://github.com/cincinnatus-management/ups-surcharge-audit/issues" target="_blank" rel="noopener">Report Issue</a>
       </p>
-      <p class="disclaimer-footer">NOT AFFILIATED WITH UPS OR FEDEX. INFORMATIONAL ONLY. Third-party schedules; verify with carrier.</p>
+      <p class="disclaimer-footer">NOT AFFILIATED WITH UPS OR FEDEX. INFORMATIONAL ONLY. Verify with carrier.</p>
     </div>
   </footer>
 

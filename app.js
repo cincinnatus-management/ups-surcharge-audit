@@ -14,34 +14,31 @@
     if (!dateStr) return null;
     var s = String(dateStr).trim();
     
-    // Try YYYY-MM-DD first
-    var m = s.match(/^(\d{4})-(\d{2})-(\d{2})/);
-    if (m) return new Date(parseInt(m[1]), parseInt(m[2]) - 1, parseInt(m[3]));
+    // ISO first: YYYY-MM-DD (also YYYY/MM/DD)
+    var m = s.match(/^(\d{4})[-/](\d{1,2})[-/](\d{1,2})$/);
+    if (m) return makeDate(parseInt(m[1]), parseInt(m[2]), parseInt(m[3]));
     
-    // Try MM/DD/YYYY or MM/DD/YY
-    m = s.match(/^(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{2,4})/);
+    // US format: M/D/YYYY or M/D/YY (UPS and FedEx US invoices are month-first)
+    m = s.match(/^(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{2,4})$/);
     if (m) {
       var year = parseInt(m[3]);
       if (year < 100) year += (year < 50 ? 2000 : 1900);
-      return new Date(year, parseInt(m[1]) - 1, parseInt(m[2]));
+      var a = makeDate(year, parseInt(m[1]), parseInt(m[2])); // month-first
+      if (a) return a;
+      return makeDate(year, parseInt(m[2]), parseInt(m[1])); // day-first fallback when month-first is impossible
     }
     
-    // Try DD/MM/YYYY
-    m = s.match(/^(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{4})/);
-    if (m) {
-      // Ambiguous - try both
-      var d1 = new Date(parseInt(m[3]), parseInt(m[2]) - 1, parseInt(m[1]));
-      var d2 = new Date(parseInt(m[3]), parseInt(m[1]) - 1, parseInt(m[2]));
-      // Prefer the one that's not in the far future
-      var now = new Date();
-      if (d1 <= now && d2 > now) return d1;
-      if (d2 <= now && d1 > now) return d2;
-      return d1; // Default to DD/MM
-    }
-    
-    // Fallback to native Date.parse
+    // Fallback to native Date.parse, local time
     var d = new Date(s);
     return isNaN(d.getTime()) ? null : d;
+  }
+
+  // Builds a local-midnight Date and rejects calendar-impossible dates (e.g. 13/40/2026)
+  function makeDate(y, mo, d) {
+    if (mo < 1 || mo > 12 || d < 1 || d > 31) return null;
+    var dt = new Date(y, mo - 1, d);
+    if (dt.getFullYear() !== y || dt.getMonth() !== mo - 1 || dt.getDate() !== d) return null;
+    return dt;
   }
 
   function formatDate(date) {
@@ -54,7 +51,7 @@
 
   // Main checking function
   function checkSurcharges(parsedRows, carrier) {
-    var SurchargeData = window.SurchargeData || (typeof module !== 'undefined' ? require('./data.js') : null);
+    var SurchargeData = (typeof window !== 'undefined' && window.SurchargeData) || (typeof module !== 'undefined' ? require('./data.js') : null);
     if (!SurchargeData) {
       return { results: [], summary: { total: 0, flagged: 0, errors: ['SurchargeData not loaded'] } };
     }
@@ -85,7 +82,22 @@
       if (expectedAmount !== null) {
         if (Math.abs(variance) > 0.01) {
           isFlagged = true;
-          flagReason = 'Amount differs from ' + scheduleKey + ' schedule';
+          // Name the specific mechanism when the billed amount equals the other year's Daily Rate
+          var otherKey = scheduleKey === '2027' ? '2026' : '2027';
+          var otherRate = SurchargeData.SURCHARGE_SCHEDULES[carrier].schedules[otherKey][scheduleKeyFound];
+          if (otherRate !== undefined && Math.abs(actualAmount - otherRate) <= 0.01) {
+            flagReason = 'Billed at ' + otherKey + ' Daily Rate ($' + otherRate.toFixed(2) + ') but shipped on ' + formatDate(shipDate) + ', when the ' + scheduleKey + ' rate ($' + expectedAmount.toFixed(2) + ') applied';
+          } else if (actualAmount < 0) {
+            flagReason = 'Negative (credit) row - not an overcharge';
+            isFlagged = false;
+          } else if (!shipDate) {
+            flagReason = 'Ship date unparseable - could not check against any schedule';
+          } else if (variance > 0) {
+            flagReason = 'Billed above ' + scheduleKey + ' Daily Rate';
+          } else {
+            flagReason = 'Below ' + scheduleKey + ' Daily Rate (negotiated rate? not an overcharge)';
+            isFlagged = false;
+          }
         }
       } else {
         flagReason = 'No matching surcharge in schedule';
@@ -134,6 +146,7 @@
         flagged: flaggedCount,
         clean: parsedRows.length - flaggedCount,
         carrier: carrier,
+        unmatched: results.filter(function (r) { return r.expectedAmount === null; }).length,
         scheduleSource: carrierData.source,
         scheduleReadDate: carrierData.readDate,
         scheduleEffectiveDate: carrierData.effectiveDate,
@@ -248,7 +261,7 @@
     lines.push(s.disclaimer);
     lines.push('');
     lines.push('NOT AFFILIATED WITH UPS OR FEDEX. INFORMATIONAL ONLY.');
-    lines.push('This tool flags possible overcharges based on third-party schedules.');
+    lines.push('Schedule sources: UPS = third-party (D\'Arrigo Consulting, ShipScience, Logistics Management, eComparcel Partners; read 2026-12-09; not yet checked against UPS\'s own 2027 guide, due 2026-12-21). FedEx = FedEx\'s own "2027 changes to FedEx surcharges & fees" document (read 2026-12-09).');
     lines.push('Negotiated rates may lawfully differ. Always verify with carrier.');
     lines.push('');
     lines.push('Generated: ' + new Date().toISOString().split('T')[0]);
@@ -258,7 +271,7 @@
 
   // High-level API: parse CSV text and check surcharges
   function checkCSV(csvText, carrier) {
-    var CSVParser = window.CSVParser || (typeof module !== 'undefined' ? require('./engine.js') : null);
+    var CSVParser = (typeof window !== 'undefined' && window.CSVParser) || (typeof module !== 'undefined' ? require('./engine.js') : null);
     if (!CSVParser) {
       return { results: [], summary: { total: 0, flagged: 0, errors: ['CSVParser not loaded'] } };
     }
