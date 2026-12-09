@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>UPS/FedEx Surcharge Effective-Date Checker | Cincinnatus Management LLC</title>
+  <meta name="description" content="Free client-side tool to check UPS and FedEx surcharge amounts against effective-date schedules. Parse CSV invoices, flag possible overcharges, export results.">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="site-header">
+    <div class="container">
+      <h1>UPS/FedEx Surcharge Effective-Date Checker</h1>
+      <p class="subtitle">Free client-side tool for shippers below audit-firm minimums</p>
+      <div class="badges">
+        <span class="badge">No Account Required</span>
+        <span class="badge">Client-Side Only</span>
+        <span class="badge">No Data Leaves Browser</span>
+        <span class="badge">$0.00 Cost</span>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- Disclaimer Banner -->
+    <section class="disclaimer-banner" role="alert">
+      <strong>IMPORTANT DISCLAIMERS:</strong>
+      <ul>
+        <li><strong>Not affiliated with UPS or FedEx.</strong> This is an independent informational tool by Cincinnatus Management LLC.</li>
+        <li><strong>Third-party schedules only.</strong> 2027 surcharge amounts sourced from D'Arrigo Consulting, ShipScience, Logistics Management, eComparcel Partners (read 2026-12-09). UPS's own 2027 Rate & Service Guide due 2026-12-21; FedEx 2027 guide due 2027-01-04. Primary-source confirmation still owed.</li>
+        <li><strong>Flags are NOT findings.</strong> A flag means the invoice amount differs from the published Daily Rate schedule on the ship date. Negotiated accounts may lawfully pay different (lower or capped) amounts.</li>
+        <li><strong>Not checkable:</strong> Fuel surcharge (weekly-indexed), DAS/AH (ZIP-dependent), DIM errors, actual lateness (needs tracking API), negotiated rates.</li>
+      </ul>
+    </section>
+
+    <!-- Carrier Selection -->
+    <section class="card">
+      <h2>1. Select Carrier</h2>
+      <div class="carrier-selector">
+        <label class="carrier-option">
+          <input type="radio" name="carrier" value="ups" checked>
+          <span class="carrier-label">
+            <strong>UPS</strong>
+            <small>2027 rates effective 2026-12-21</small>
+          </span>
+        </label>
+        <label class="carrier-option">
+          <input type="radio" name="carrier" value="fedex">
+          <span class="carrier-label">
+            <strong>FedEx</strong>
+            <small>2027 GRI effective 2027-01-04</small>
+          </span>
+        </label>
+      </div>
+      <p class="carrier-info" id="carrierInfo"></p>
+    </section>
+
+    <!-- File Upload -->
+    <section class="card">
+      <h2>2. Upload Invoice CSV</h2>
+      <p class="help-text">Export <strong>Invoice Detail</strong> as CSV from <a href="https://www.ups.com/media/en/gb/bill_ctr_user_guide.pdf" target="_blank" rel="noopener">UPS Billing Center</a> or FedEx equivalent. Max 10,000 rows recommended.</p>
+      <div class="file-upload">
+        <input type="file" id="csvFile" accept=".csv,.txt" hidden>
+        <button type="button" class="btn btn-primary" id="chooseFileBtn">Choose CSV File</button>
+        <span class="file-name" id="fileName">No file selected</span>
+      </div>
+      <div class="paste-option">
+        <span class="divider">or paste CSV text:</span>
+        <textarea id="csvPaste" placeholder="Paste CSV content here..."></textarea>
+      </div>
+    </section>
+
+    <!-- Process Button -->
+    <section class="card">
+      <button type="button" class="btn btn-large btn-primary" id="processBtn" disabled>
+        <span class="btn-text">Check Surcharges</span>
+        <span class="btn-loading hidden">Processing...</span>
+      </button>
+      <p class="help-text" id="processHelp">Select a carrier and upload a CSV file to enable.</p>
+    </section>
+
+    <!-- Results Summary -->
+    <section class="card hidden" id="resultsSection">
+      <h2>3. Results Summary</h2>
+      <div class="summary-grid" id="summaryGrid"></div>
+      <div class="limitations" id="limitations"></div>
+    </section>
+
+    <!-- Flagged Results Table -->
+    <section class="card hidden" id="flaggedSection">
+      <div class="section-header">
+        <h2>4. Flagged Rows (Possible Overcharges)</h2>
+        <div class="export-buttons">
+          <button type="button" class="btn btn-secondary" id="exportFlaggedBtn">Export Flagged CSV</button>
+          <button type="button" class="btn btn-secondary" id="exportAllBtn">Export All Rows CSV</button>
+          <button type="button" class="btn btn-secondary" id="exportSummaryBtn">Export Summary Text</button>
+        </div>
+      </div>
+      <div class="table-wrapper">
+        <table id="flaggedTable">
+          <thead>
+            <tr>
+              <th>Row</th>
+              <th>Tracking #</th>
+              <th>Ship Date</th>
+              <th>Service</th>
+              <th>Charge Description</th>
+              <th>Actual</th>
+              <th>Expected</th>
+              <th>Variance</th>
+              <th>Variance %</th>
+              <th>Schedule</th>
+              <th>Reason</th>
+            </tr>
+          </thead>
+          <tbody id="flaggedBody"></tbody>
+        </table>
+      </div>
+      <p class="no-results hidden" id="noFlagged">No flagged rows — all surcharges match the schedule for their ship dates.</p>
+    </section>
+
+    <!-- All Results Table (collapsible) -->
+    <section class="card hidden" id="allSection">
+      <h2>All Rows <button type="button" class="btn btn-small btn-secondary" id="toggleAllBtn">Show</button></h2>
+      <div class="table-wrapper hidden" id="allTableWrapper">
+        <table id="allTable">
+          <thead>
+            <tr>
+              <th>Row</th>
+              <th>Tracking #</th>
+              <th>Ship Date</th>
+              <th>Service</th>
+              <th>Charge Description</th>
+              <th>Actual</th>
+              <th>Expected</th>
+              <th>Variance</th>
+              <th>Variance %</th>
+              <th>Schedule</th>
+              <th>Flagged</th>
+            </tr>
+          </thead>
+          <tbody id="allBody"></tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container">
+      <p>&copy; <span id="year"></span> Cincinnatus Management LLC &middot; 
+        12060 Trotwood Dr, Austin, TX 78753-6967 &middot; 
+        <a href="mailto:info@cincinnatusmanagement.com">info@cincinnatusmanagement.com</a>
+      </p>
+      <p class="footer-links">
+        <a href="https://github.com/cincinnatus-management/ups-surcharge-audit" target="_blank" rel="noopener">Source on GitHub</a>
+        <span class="sep">|</span>
+        <a href="README.html">Documentation</a>
+        <span class="sep">|</span>
+        <a href="https://github.com/cincinnatus-management/ups-surcharge-audit/issues" target="_blank" rel="noopener">Report Issue</a>
+      </p>
+      <p class="disclaimer-footer">NOT AFFILIATED WITH UPS OR FEDEX. INFORMATIONAL ONLY. Third-party schedules; verify with carrier.</p>
+    </div>
+  </footer>
+
+  <script src="data.js"></script>
+  <script src="engine.js"></script>
+  <script src="app.js"></script>
+  <script src="ui.js"></script>
+</body>
+</html>

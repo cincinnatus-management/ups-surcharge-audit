@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Documentation - UPS/FedEx Surcharge Effective-Date Checker</title>
+  <link rel="stylesheet" href="style.css">
+  <style>
+    .doc-content { max-width: 800px; margin: 0 auto; }
+    .doc-content h2 { margin-top: 32px; padding-bottom: 8px; border-bottom: 1px solid var(--color-border); }
+    .doc-content h3 { margin-top: 24px; }
+    .doc-content p { margin: 12px 0; }
+    .doc-content ul, .doc-content ol { margin: 12px 0; padding-left: 24px; }
+    .doc-content li { margin: 6px 0; }
+    .doc-content code { background: var(--color-bg); padding: 2px 6px; border-radius: 4px; font-family: var(--font-mono); font-size: 0.9em; }
+    .doc-content pre { background: var(--color-bg); border: 1px solid var(--color-border); border-radius: var(--radius); padding: 16px; overflow-x: auto; margin: 16px 0; }
+    .doc-content pre code { background: none; padding: 0; }
+    .doc-content a { color: var(--color-primary); }
+    .doc-content table { width: 100%; border-collapse: collapse; margin: 16px 0; }
+    .doc-content th, .doc-content td { padding: 10px 12px; border: 1px solid var(--color-border); text-align: left; }
+    .doc-content th { background: var(--color-bg); }
+    .toc { background: var(--color-bg-elevated); border: 1px solid var(--color-border); border-radius: var(--radius-lg); padding: 24px; margin-bottom: 32px; }
+    .toc ul { list-style: none; padding: 0; }
+    .toc li { margin: 8px 0; }
+    .toc a { text-decoration: none; color: var(--color-primary); }
+    .toc a:hover { text-decoration: underline; }
+  </style>
+</head>
+<body>
+  <header class="site-header">
+    <div class="container">
+      <h1>Documentation</h1>
+      <p class="subtitle">UPS/FedEx Surcharge Effective-Date Checker</p>
+      <a href="index.html" class="badge" style="text-decoration:none; margin-top:16px; display:inline-block;">← Back to Tool</a>
+    </div>
+  </header>
+
+  <main class="container">
+    <article class="doc-content">
+      <nav class="toc">
+        <h2>Table of Contents</h2>
+        <ul>
+          <li><a href="#overview">Overview</a></li>
+          <li><a href="#quick-start">Quick Start</a></li>
+          <li><a href="#supported-formats">Supported CSV Formats</a></li>
+          <li><a href="#how-it-works">How It Works</a></li>
+          <li><a href="#schedule-data">Schedule Data & Sources</a></li>
+          <li><a href="#limitations">Limitations & Disclaimers</a></li>
+          <li><a href="#export">Exporting Results</a></li>
+          <li><a href="#privacy">Privacy & Security</a></li>
+          <li><a href="#faq">FAQ</a></li>
+          <li><a href="#changelog">Changelog</a></li>
+        </ul>
+      </nav>
+
+      <section id="overview">
+        <h2>Overview</h2>
+        <p>The <strong>UPS/FedEx Surcharge Effective-Date Checker</strong> is a free, client-side tool that helps shippers identify possible surcharge overcharges on their parcel invoices. It compares each surcharge line item against the published Daily Rate schedule that was in effect on the shipment's ship/pickup date.</p>
+        <p><strong>Target users:</strong> US e-commerce and 3PL operations owners spending roughly $2K–$50K/month on UPS/FedEx who are below parcel-audit firms' minimums (Direct Recovery $5K/mo; Lojistic ~$150K/yr; Shipware free tier &gt;$100K/yr; AllCaps $250K/yr).</p>
+        <p><strong>No account, no upload, no tracking.</strong> All processing happens in your browser. Your invoice data never leaves your machine.</p>
+      </section>
+
+      <section id="quick-start">
+        <h2>Quick Start</h2>
+        <ol>
+          <li>Select your carrier: <strong>UPS</strong> or <strong>FedEx</strong>.</li>
+          <li>Export <strong>Invoice Detail</strong> as CSV from <a href="https://www.ups.com/media/en/gb/bill_ctr_user_guide.pdf" target="_blank" rel="noopener">UPS Billing Center</a> or FedEx Billing Online.</li>
+          <li>Upload the CSV file or paste its contents into the text area.</li>
+          <li>Click <strong>Check Surcharges</strong>.</li>
+          <li>Review flagged rows (highlighted in red) and export results as CSV or text summary.</li>
+        </ol>
+      </section>
+
+      <section id="supported-formats">
+        <h2>Supported CSV Formats</h2>
+        <p>The tool auto-detects the carrier format from column headers. Supported formats:</p>
+        <h3>UPS Billing Center (Invoice Detail export)</h3>
+        <p>Required columns (case-insensitive, flexible naming):</p>
+        <ul>
+          <li><code>Tracking Number</code> (or <code>Tracking No</code>, <code>1Z</code>)</li>
+          <li><code>Ship Date</code> (or <code>Pickup Date</code>, <code>Shipment Date</code>)</li>
+          <li><code>Charge Description</code> (or <code>Description</code>, <code>Charge Type</code>)</li>
+          <li><code>Charge Amount</code> (or <code>Amount</code>, <code>Charge</code>)</li>
+        </ul>
+        <p>Optional columns: <code>Service</code>, <code>Zone</code>, <code>Weight</code>, <code>Package Count</code>.</p>
+
+        <h3>FedEx Billing Online</h3>
+        <p>Similar columns; the tool maps common FedEx header names.</p>
+
+        <h3>Generic CSV</h3>
+        <p>If auto-detection fails, a generic parser attempts to map common column names.</p>
+      </section>
+
+      <section id="how-it-works">
+        <h2>How It Works</h2>
+        <ol>
+          <li><strong>Parse CSV:</strong> The tool reads your CSV using a robust delimiter detector (comma, tab, semicolon, pipe) and RFC-4180 compliant quoted-field handling.</li>
+          <li><strong>Normalize headers:</strong> Column names are normalized (lowercase, punctuation removed) and matched against known aliases.</li>
+          <li><strong>Parse ship dates:</strong> Multiple date formats supported (YYYY-MM-DD, MM/DD/YYYY, DD/MM/YYYY, etc.).</li>
+          <li><strong>Select schedule:</strong> For each row, the tool selects the 2026 or 2027 surcharge schedule based on whether the ship date is before or after the carrier's effective date (UPS: 2026-12-21; FedEx: 2027-01-04).</li>
+          <li><strong>Match surcharge:</strong> The charge description is normalized and matched against a name-map of known surcharges (fuzzy + alias matching).</li>
+          <li><strong>Compare amounts:</strong> The invoice amount is compared to the schedule amount. Variance &gt; $0.01 flags the row.</li>
+          <li><strong>Report:</strong> Flagged rows are displayed with actual vs. expected amounts, variance, and the schedule used.</li>
+        </ol>
+      </section>
+
+      <section id="schedule-data">
+        <h2>Schedule Data &amp; Sources</h2>
+        <p><strong>CRITICAL:</strong> All 2027 surcharge amounts are <strong>THIRD-PARTY SOURCED</strong> and <strong>NOT</strong> from UPS or FedEx primary publications.</p>
+
+        <h3>UPS</h3>
+        <ul>
+          <li><strong>Source:</strong> D'Arrigo Consulting GSR guide (updated 2026-12-07), ShipScience, Logistics Management, eComparcel Partners.</li>
+          <li><strong>Read date:</strong> 2026-12-09</li>
+          <li><strong>Effective date:</strong> 2026-12-21 (avg net +5.9%)</li>
+          <li><strong>Primary source status:</strong> UPS's own 2027 Rate and Service Guide due 2026-12-21. Primary-source confirmation still owed.</li>
+        </ul>
+
+        <h3>FedEx</h3>
+        <ul>
+          <li><strong>Source:</strong> Industry publications, carrier announcements (third-party).</li>
+          <li><strong>Read date:</strong> 2026-12-09</li>
+          <li><strong>Effective date:</strong> 2027-01-04 (GRI)</li>
+          <li><strong>Primary source status:</strong> FedEx's own 2027 rate guide not yet published as of read date.</li>
+        </ul>
+
+        <h3>UPS 2026 → 2027 Surcharge Changes (Third-Party, Read 2026-12-09)</h3>
+        <table>
+          <thead>
+            <tr><th>Surcharge</th><th>2026</th><th>2027 (from 12/21)</th></tr>
+          </thead>
+          <tbody>
+            <tr><td>Address Correction per pkg (Ground &amp; Air)</td><td>$25.25</td><td>$27.50</td></tr>
+            <tr><td>Address Correction max per shipment</td><td>$175.25</td><td>$190.25</td></tr>
+            <tr><td>Residential Ground</td><td>$6.50</td><td>$7.10</td></tr>
+            <tr><td>Residential Air / 3 Day Select</td><td>$7.00</td><td>$7.60</td></tr>
+            <tr><td>Delivery Confirmation Signature Required</td><td>$7.70</td><td>$8.40</td></tr>
+            <tr><td>Commercial Signature Required</td><td>$7.70</td><td>$8.40</td></tr>
+            <tr><td>Adult Signature Required</td><td>$9.35</td><td>$10.25</td></tr>
+            <tr><td>Collect on Delivery</td><td>$22.50</td><td>$24.50</td></tr>
+            <tr><td>Missing PLD fee</td><td>$4.70</td><td>$5.10</td></tr>
+            <tr><td>Shipping Charge Correction Audit fee</td><td>$1.65</td><td>$1.80</td></tr>
+            <tr><td>Rebill fee</td><td>$25.25</td><td>$27.50</td></tr>
+            <tr><td>Declared Value rate per $100</td><td>$1.70</td><td>$1.84</td></tr>
+            <tr><td>Declared Value minimum</td><td>$5.10</td><td>$5.52</td></tr>
+          </tbody>
+        </table>
+        <p><em>Also changing 2026-12-21: Area Surcharge ZIP list, ZIP-to-zone alignment, Additional Handling min billable weight 40→50 lb.</em></p>
+      </section>
+
+      <section id="limitations">
+        <h2>Limitations &amp; Disclaimers</h2>
+        <ul>
+          <li><strong>NOT AFFILIATED WITH UPS OR FEDEX.</strong> This is an independent informational tool by Cincinnatus Management LLC.</li>
+          <li><strong>Flags are NOT findings.</strong> A flag means the invoice amount differs from the published Daily Rate schedule on the ship date. Negotiated accounts may lawfully pay different (lower or capped) amounts.</li>
+          <li><strong>Third-party schedules only.</strong> 2027 amounts sourced from D'Arrigo Consulting, ShipScience, Logistics Management, eComparcel Partners (read 2026-12-09). Primary-source confirmation from carriers' own guides still owed.</li>
+          <li><strong>Not checkable by this tool:</strong>
+            <ul>
+              <li>Fuel surcharge (weekly-indexed, not in static schedule)</li>
+              <li>DAS / Area Surcharge amounts (ZIP-dependent)</li>
+              <li>Additional Handling (weight thresholds changed 40→50 lb effective 2026-12-21)</li>
+              <li>DIM weight errors</li>
+              <li>Actual lateness (needs tracking API + delivery timestamp)</li>
+              <li>Negotiated / contract rates</li>
+              <li>Ground services (UPS Service Guarantee suspended for Ground)</li>
+            </ul>
+          </li>
+          <li><strong>UPS Service Guarantee (GSR):</strong> Active only for Next Day Air Early, Next Day Air, Next Day Air Saver, 2nd Day Air A.M., Worldwide Express family. Suspended for all other services including Ground. 15 calendar days to report from scheduled delivery; 60-second grace; residential 2DA A.M. excluded; Large Package/Additional Handling excluded; transport charges only (no fuel).</li>
+        </ul>
+      </section>
+
+      <section id="export">
+        <h2>Exporting Results</h2>
+        <ul>
+          <li><strong>Export Flagged CSV:</strong> Only rows flagged as possible overcharges.</li>
+          <li><strong>Export All Rows CSV:</strong> Complete check results for all rows.</li>
+          <li><strong>Export Summary Text:</strong> Human-readable summary with counts, carrier info, and disclaimers.</li>
+        </ul>
+        <p>Exported CSVs include: Row number, Tracking Number, Ship Date, Service, Charge Description, Actual Amount, Expected Amount, Variance, Variance %, Schedule Used, Matched Schedule Key, Flag Reason, Limitations, Package Count, Zone, Weight.</p>
+      </section>
+
+      <section id="privacy">
+        <h2>Privacy &amp; Security</h2>
+        <ul>
+          <li><strong>100% client-side.</strong> No server, no API calls, no data leaves your browser.</li>
+          <li><strong>No cookies, no localStorage, no tracking.</strong></li>
+          <li><strong>Open source.</strong> Code at <a href="https://github.com/cincinnatus-management/ups-surcharge-audit" target="_blank" rel="noopener">github.com/cincinnatus-management/ups-surcharge-audit</a> (Apache-2.0).</li>
+        </ul>
+      </section>
+
+      <section id="faq">
+        <h2>FAQ</h2>
+        <h3>Why does my negotiated rate show as a flag?</h3>
+        <p>The tool compares against <em>published Daily Rates</em>. If you have a negotiated discount or cap, your invoice amount will correctly differ from the published schedule. This is not an error—it's expected. Use the flag as a prompt to verify your contract terms.</p>
+
+        <h3>Can this tool file claims for me?</h3>
+        <p>No. UPS requires the payer to request refunds; that needs shipper account access. This tool only prepares a flagged CSV you can use as a claim pack for manual filing in UPS Billing Center.</p>
+
+        <h3>What if the 2027 amounts are wrong?</h3>
+        <p>They are third-party sourced. The tool labels every amount with its source and read date. When UPS/FedEx publish their official 2027 guides, the data will be updated. Check the <a href="https://github.com/cincinnatus-management/ups-surcharge-audit" target="_blank" rel="noopener">GitHub repo</a> for updates.</p>
+
+        <h3>Does it work for international shipments?</h3>
+        <p>The schedules include some international surcharges (e.g., Worldwide Express family). For other international services, the tool may not have schedule data and will note "No matching surcharge in schedule."</p>
+      </section>
+
+      <section id="changelog">
+        <h2>Changelog</h2>
+        <h3>v1.0.0 (2026-12-09)</h3>
+        <ul>
+          <li>Initial release: UPS + FedEx surcharge effective-date checking</li>
+          <li>Client-side CSV parsing (RFC-4180, auto-delimiter detection)</li>
+          <li>Third-party 2027 schedules with source/read-date labeling</li>
+          <li>Flagged/clean row display with variance calculation</li>
+          <li>CSV and text export</li>
+          <li>Full disclaimer banner and limitations documentation</li>
+        </ul>
+      </section>
+    </article>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container">
+      <p>&copy; <span id="year"></span> Cincinnatus Management LLC &middot; 
+        12060 Trotwood Dr, Austin, TX 78753-6967 &middot; 
+        <a href="mailto:info@cincinnatusmanagement.com">info@cincinnatusmanagement.com</a>
+      </p>
+      <p class="footer-links">
+        <a href="https://github.com/cincinnatus-management/ups-surcharge-audit" target="_blank" rel="noopener">Source on GitHub</a>
+        <span class="sep">|</span>
+        <a href="index.html">Tool</a>
+        <span class="sep">|</span>
+        <a href="https://github.com/cincinnatus-management/ups-surcharge-audit/issues" target="_blank" rel="noopener">Report Issue</a>
+      </p>
+      <p class="disclaimer-footer">NOT AFFILIATED WITH UPS OR FEDEX. INFORMATIONAL ONLY. Third-party schedules; verify with carrier.</p>
+    </div>
+  </footer>
+
+  <script>
+    document.getElementById('year').textContent = new Date().getFullYear();
+  </script>
+</body>
+</html>
