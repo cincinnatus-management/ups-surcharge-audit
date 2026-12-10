@@ -1,0 +1,41 @@
+name: API waitlist request
+description: Request access to the metered Surcharge Audit API (prepaid, settlement in USDC or ALGO)
+labels: [api-waitlist]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Cincinnatus Management LLC — Surcharge Audit API. Fill this form to join the waitlist for the metered API. No payment is required or collected at this stage.
+  - type: dropdown
+    id: settlement_currency
+    attributes:
+      label: Preferred settlement currency
+      options:
+        - USDC (Base)
+        - ETH (Base)
+        - ALGO (Algorand)
+    validations:
+      required: true
+  - type: dropdown
+    id: batch_size
+    attributes:
+      label: Batches per month
+      options:
+        - 1-5
+        - 6-50
+        - 50+
+    validations:
+      required: true
+  - type: textarea
+    id: use_case
+    attributes:
+      label: Use case
+      description: What shipments/parcels do you audit, and what systems generate them?
+    validations:
+      required: true
+  - type: input
+    id: contact
+    attributes:
+      label: Contact email
+    validations:
+      required: false

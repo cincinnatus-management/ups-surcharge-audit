@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Surcharge Audit API — Status & Planned Capability | Cincinnatus Management LLC</title>
+<style>
+  :root { --ink:#1a1d23; --muted:#5c6470; --line:#d9dde3; --ok:#0a7d43; --warn:#9a6700; --bg:#fafbfc; }
+  * { box-sizing:border-box; }
+  body { font:16px/1.55 -apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif; color:var(--ink); background:var(--bg); margin:0; }
+  main { max-width:880px; margin:0 auto; padding:2rem 1.25rem 4rem; }
+  h1 { font-size:1.6rem; margin:0 0 .25rem; }
+  h2 { font-size:1.15rem; margin:2.2rem 0 .6rem; border-bottom:1px solid var(--line); padding-bottom:.3rem; }
+  .sub { color:var(--muted); margin:0 0 1.5rem; }
+  .status { border:1px solid var(--line); border-left:6px solid var(--warn); background:#fff8e6; padding:.9rem 1rem; border-radius:6px; margin:1rem 0 2rem; }
+  .status b { color:var(--warn); }
+  code, pre { font:13px/1.5 ui-monospace,Consolas,Menlo,monospace; }
+  pre { background:#0f1115; color:#e6e6e6; padding:1rem; border-radius:6px; overflow-x:auto; }
+  table { border-collapse:collapse; width:100%; font-size:.92rem; }
+  td,th { border:1px solid var(--line); padding:.45rem .6rem; text-align:left; vertical-align:top; }
+  th { background:#f0f2f5; }
+  a { color:#0b57d0; }
+  .note { color:var(--muted); font-size:.9rem; }
+  .ok { color:var(--ok); font-weight:600; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Surcharge Audit API</h1>
+  <p class="sub">Cincinnatus Management LLC &middot; Parcel surcharge verification for UPS &amp; FedEx invoices &middot; <a href="./">Client-side checker</a></p>
+
+  <div class="status" id="status">
+    <b>Status: PLANNED — not yet in service.</b>
+    There is no metered endpoint, no payment acceptance, and no charge of any kind today.
+    The batch engine runs <span class="ok">live</span> on this host and the capability below reflects what is built, not what is sold.
+    Join the <a href="https://github.com/cincinnatus-management/ups-surcharge-audit/issues/new?template=waitlist-request.yml">API waitlist</a> (free, no payment) to be contacted when the prepaid gateway goes live.
+  </div>
+
+  <h2>Available now — free client-side checker</h2>
+  <p>The full UPS/FedEx surcharge effective-date engine runs entirely in your browser at
+     <a href="./">cincinnatusmanagement.com/ups-surcharge-audit/</a>: upload an invoice CSV, see every line item
+     re-priced against the carrier's published schedule, with amounts, sources and effective dates shown per row.
+     No account, no upload to any server, no fee.</p>
+
+  <h2>Planned metered API (prepaid, usage-based)</h2>
+  <p>The same engine will be exposed as a batch JSON API. Pricing will be usage-based and quoted per batch at
+     onboarding; settlement will be <b>prepaid</b> — a batch job is queued only after payment is verified on-chain.</p>
+  <pre>POST /v1/audit-batch
+{
+  "carrier": "ups" | "fedex",
+  "schedule_year": "2027",
+  "lines": [
+    {"desc": "ADDRESS CORRECTION", "amount": 25.25, "qty": 1},
+    {"desc": "RESIDENTIAL SURCHARGE", "amount": 7.10, "qty": 1}
+  ]
+}
+-> 202 {"job_id": "job_...", "status": "queued"}
+
+GET /v1/jobs/{job_id}
+-> 200 {"status": "done", "findings": [{"line": 1, "expected": 27.50,
+        "billed": 25.25, "delta": -2.25, "schedule": "UPS 2027",
+        "effective": "2026-12-21", "source": "third-party 2026-12-09"}]}</pre>
+
+  <table>
+    <tr><th>Capability</th><th>State</th></tr>
+    <tr><td>UPS 2026/2027 + FedEx 2026/2027 schedule tables with source disclosure</td><td class="ok">Built &amp; live (client-side)</td></tr>
+    <tr><td>Local batch inference (audit-adjacent verification workloads)</td><td class="ok">Built &amp; live (on-host)</td></tr>
+    <tr><td>Batch JSON endpoint + job queue (503 → 202 queued)</td><td>Design complete; not deployed</td></tr>
+    <tr><td>Prepaid on-chain payment check (USDC/ETH on Base, ALGO on Algorand) before job start</td><td>Design complete; not deployed</td></tr>
+    <tr><td>Public settlement addresses</td><td>Published at gateway launch — do not send funds to any address claiming to be ours before then</td></tr>
+  </table>
+
+  <h2>Data honesty</h2>
+  <p class="note">UPS 2027 amounts are third-party sourced (D'Arrigo Consulting, ShipScience, Logistics Management,
+     eComparcel Partners; read 2026-12-09); UPS's own 2027 Rate &amp; Service Guide is due 2026-12-21 and rows are not
+     yet checked against it. FedEx 2026/2027 amounts are transcribed from FedEx's own published surcharge-change
+     document. Fuel surcharge is weekly-indexed and not tabulated; DAS/AH depend on ZIP lists not captured.
+     Negotiated accounts lawfully pay different amounts. Not affiliated with UPS or FedEx. Informational only.</p>
+
+  <h2>Contact &amp; entity</h2>
+  <p class="note">Cincinnatus Management LLC &middot; 12060 Trotwood Dr, Austin, TX 78753-6967 &middot;
+     info@cincinnatusmanagement.com &middot; <a href="https://github.com/cincinnatus-management/ups-surcharge-audit">source repository</a></p>
+</main>
+</body>
+</html>
