@@ -1,0 +1,22 @@
+{
+  "service": "surcharge-audit-api",
+  "entity": "Cincinnatus Management LLC",
+  "updated_utc": "2026-12-10T23:02:00Z",
+  "status": "planned",
+  "in_service": false,
+  "accepts_payments": false,
+  "payment_instructions_published": false,
+  "notes": "No metered endpoint and no payment acceptance exist today. Settlement addresses will be published ONLY at gateway launch on this file; do not send funds to any address claiming to be ours before then.",
+  "free_now": {
+    "client_side_checker": "https://cincinnatusmanagement.com/ups-surcharge-audit/",
+    "api_status_page": "https://cincinnatusmanagement.com/ups-surcharge-audit/api.html",
+    "waitlist": "https://github.com/cincinnatus-management/ups-surcharge-audit/issues/new?template=waitlist-request.yml"
+  },
+  "planned": {
+    "gateway": "loopback-only :9931 behind rate-limited auth gateway; never exposed directly",
+    "settlement": "prepaid on-chain verification (USDC/ETH on Base, ALGO on Algorand) before job start; 503 capacity responses become 202 queued",
+    "settlement_addresses": "published at gateway launch only"
+  },
+  "contact": "info@cincinnatusmanagement.com",
+  "postal_address": "12060 Trotwood Dr, Austin, TX 78753-6967"
+}
