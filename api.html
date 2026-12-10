@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Surcharge Audit API — Status & Planned Capability | Cincinnatus Management LLC</title>
+<title>Batch Verification &amp; Surcharge Audit API — Live Beta | Cincinnatus Management LLC</title>
 <style>
   :root { --ink:#1a1d23; --muted:#5c6470; --line:#d9dde3; --ok:#0a7d43; --warn:#9a6700; --bg:#fafbfc; }
   * { box-sizing:border-box; }
@@ -12,8 +12,9 @@
   h1 { font-size:1.6rem; margin:0 0 .25rem; }
   h2 { font-size:1.15rem; margin:2.2rem 0 .6rem; border-bottom:1px solid var(--line); padding-bottom:.3rem; }
   .sub { color:var(--muted); margin:0 0 1.5rem; }
-  .status { border:1px solid var(--line); border-left:6px solid var(--warn); background:#fff8e6; padding:.9rem 1rem; border-radius:6px; margin:1rem 0 2rem; }
-  .status b { color:var(--warn); }
+  .status { border:1px solid var(--line); border-left:6px solid var(--ok); background:#eefaf3; padding:.9rem 1rem; border-radius:6px; margin:1rem 0 1.2rem; }
+  .status b { color:var(--ok); }
+  .warnbox { border:1px solid var(--line); border-left:6px solid var(--warn); background:#fff8e6; padding:.85rem 1rem; border-radius:6px; margin:1rem 0 1.6rem; font-size:.94rem; }
   code, pre { font:13px/1.5 ui-monospace,Consolas,Menlo,monospace; }
   pre { background:#0f1115; color:#e6e6e6; padding:1rem; border-radius:6px; overflow-x:auto; }
   table { border-collapse:collapse; width:100%; font-size:.92rem; }
@@ -26,56 +27,77 @@
 </head>
 <body>
 <main>
-  <h1>Surcharge Audit API</h1>
-  <p class="sub">Cincinnatus Management LLC &middot; Parcel surcharge verification for UPS &amp; FedEx invoices &middot; <a href="./">Client-side checker</a></p>
+  <h1>Batch Verification &amp; Surcharge Audit API</h1>
+  <p class="sub">Cincinnatus Management LLC &middot; Free client-side UPS/FedEx checker + separate opt-in prepaid local batch verification API &middot; <a href="./">Client-side checker</a> &middot; <a href="./endpoint.json">endpoint.json</a></p>
 
   <div class="status" id="status">
-    <b>Status: PLANNED — not yet in service.</b>
-    There is no metered endpoint, no payment acceptance, and no charge of any kind today.
-    The batch engine runs <span class="ok">live</span> on this host and the capability below reflects what is built, not what is sold.
-    Join the <a href="https://github.com/cincinnatus-management/ups-surcharge-audit/issues/new?template=waitlist-request.yml">API waitlist</a> (free, no payment) to be contacted when the prepaid gateway goes live.
+    <b>Status: LIVE BETA (Base-only prepaid settlement).</b>
+    The prepaid batch-verification gateway is running at
+    <code>https://stuffed-prepared-jacob-aircraft.trycloudflare.com</code>.
+    This is a newly launched beta with zero prior external purchases. Always read <a href="./endpoint.json">endpoint.json</a> and check <code>GET /health</code> (HTTP 200, <code>upstream_9931_ok: true</code>) before sending payment.
   </div>
 
-  <h2>Available now — free client-side checker</h2>
-  <p>The full UPS/FedEx surcharge effective-date engine runs entirely in your browser at
-     <a href="./">cincinnatusmanagement.com/ups-surcharge-audit/</a>: upload an invoice CSV, see every line item
-     re-priced against the carrier's published schedule, with amounts, sources and effective dates shown per row.
-     No account, no upload to any server, no fee.</p>
+  <div class="warnbox">
+    <b>Privacy separation (Free browser mode vs. Opt-in server API):</b>
+    The free UPS/FedEx invoice surcharge checker at <a href="./">cincinnatusmanagement.com/ups-surcharge-audit/</a> runs 100% in your browser — <b>no data leaves your browser</b>.
+    The separate <b>opt-in paid batch verification API</b> documented below sends your submitted JSON <code>items</code> over HTTPS to our host-local gateway and loopback inference server (<code>127.0.0.1:9931</code>), with <b>zero third-party cloud API forwarding</b>.
+  </div>
 
-  <h2>Planned metered API (prepaid, usage-based)</h2>
-  <p>The same engine will be exposed as a batch JSON API. Pricing will be usage-based and quoted per batch at
-     onboarding; settlement will be <b>prepaid</b> — a batch job is queued only after payment is verified on-chain.</p>
-  <pre>POST /v1/audit-batch
-{
-  "carrier": "ups" | "fedex",
-  "schedule_year": "2027",
-  "lines": [
-    {"desc": "ADDRESS CORRECTION", "amount": 25.25, "qty": 1},
-    {"desc": "RESIDENTIAL SURCHARGE", "amount": 7.10, "qty": 1}
-  ]
-}
--> 202 {"job_id": "job_...", "status": "queued"}
+  <h2>1. Free client-side parcel surcharge checker</h2>
+  <p>Upload a UPS or FedEx invoice CSV at <a href="./">cincinnatusmanagement.com/ups-surcharge-audit/</a> to re-price line items against published 2026/2027 surcharge schedules locally in your browser. No account, no upload to any server, no fee.</p>
 
-GET /v1/jobs/{job_id}
--> 200 {"status": "done", "findings": [{"line": 1, "expected": 27.50,
-        "billed": 25.25, "delta": -2.25, "schedule": "UPS 2027",
-        "effective": "2026-12-21", "source": "third-party 2026-12-09"}]}</pre>
+  <h2>2. Opt-in prepaid batch verification API (Base mainnet)</h2>
+  <p>Submit deterministic batch verification prompts (1–25 items per job) and receive a SHA-256 hash-chained JSON receipt executed on our host-local loopback model server (<code>cloud_calls: 0</code>). Requests are bearer-token authenticated, per-IP rate limited, and queued (<code>202 Accepted</code>) if the local worker is busy (<code>503</code> capacity responses automatically retry in queue).</p>
 
   <table>
-    <tr><th>Capability</th><th>State</th></tr>
-    <tr><td>UPS 2026/2027 + FedEx 2026/2027 schedule tables with source disclosure</td><td class="ok">Built &amp; live (client-side)</td></tr>
-    <tr><td>Local batch inference (audit-adjacent verification workloads)</td><td class="ok">Built &amp; live (on-host)</td></tr>
-    <tr><td>Batch JSON endpoint + job queue (503 → 202 queued)</td><td>Design complete; not deployed</td></tr>
-    <tr><td>Prepaid on-chain payment check (USDC/ETH on Base, ALGO on Algorand) before job start</td><td>Design complete; not deployed</td></tr>
-    <tr><td>Public settlement addresses</td><td>Published at gateway launch — do not send funds to any address claiming to be ours before then</td></tr>
+    <tr><th>Parameter</th><th>Live Day-1 Value</th></tr>
+    <tr><td>Gateway base URL</td><td><code>https://stuffed-prepared-jacob-aircraft.trycloudflare.com</code> (confirm current URL in <a href="./endpoint.json">endpoint.json</a>)</td></tr>
+    <tr><td>Settlement network</td><td><b>Base Mainnet (Chain ID 8453) only</b> — Algorand is not active yet; do not send ALGO/ASA</td></tr>
+    <tr><td>Recipient wallet (Cincinnatus Management LLC self-custody)</td><td><code>0xDAF6fb7E46C8aC7eE58fD2FA76675d62489948a1</code></td></tr>
+    <tr><td>Accepted assets &amp; pricing</td><td><b>Native Base ETH</b>: <code>&ge; 0.0005 ETH</code> per batch credit (up to 25 items/job)<br><b>Base USDC</b> (ERC-20 <code>0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913</code>): <code>&ge; 1.00 USDC</code> per batch credit (up to 25 items/job)</td></tr>
+    <tr><td>Verification &amp; replay controls</td><td>Keyless Base JSON-RPC receipt check (&ge; 1 confirmation), SQLite tx-hash replay lock (<code>409</code>), Bearer token auth (<code>401</code>), per-IP rate limit (<code>429</code>)</td></tr>
+    <tr><td>Gateway source code</td><td><a href="https://github.com/cincinnatus-management/ups-surcharge-audit/tree/main/gateway">gateway/gateway_9931.py</a> (zero-secret open source)</td></tr>
   </table>
 
-  <h2>Data honesty</h2>
-  <p class="note">UPS 2027 amounts are third-party sourced (D'Arrigo Consulting, ShipScience, Logistics Management,
+  <h2>3. Quickstart (3 HTTP calls)</h2>
+  <pre># 1. Verify gateway and local inference host are up before paying
+curl -s https://stuffed-prepared-jacob-aircraft.trycloudflare.com/health
+
+# 2. After sending >= 0.0005 ETH or >= 1.00 USDC on Base to
+#    0xDAF6fb7E46C8aC7eE58fD2FA76675d62489948a1, redeem tx_hash for a Bearer token
+curl -s -X POST https://stuffed-prepared-jacob-aircraft.trycloudflare.com/v1/token \
+  -H "Content-Type: application/json" \
+  -d '{"tx_hash":"0xYOUR_CONFIRMED_BASE_TX_HASH","asset":"ETH"}'
+# -> 200 {"token": "cinc_...", "token_type": "Bearer", "credits_granted": 1, ...}
+
+# 3. Queue a batch verification job (1..25 items) -> 202 Accepted
+curl -s -X POST https://stuffed-prepared-jacob-aircraft.trycloudflare.com/v1/jobs \
+  -H "Authorization: Bearer cinc_YOUR_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{"items":[{"id":"arith","prompt":"Reply with only the number: 17+25","expect_contains":"42"}]}'
+# -> 202 {"job_id": "job_...", "status": "queued", "poll_url": "/v1/jobs/job_..."}
+
+# 4. Poll until 200 OK with SHA-256 hash-chained receipt
+curl -s https://stuffed-prepared-jacob-aircraft.trycloudflare.com/v1/jobs/job_... \
+  -H "Authorization: Bearer cinc_YOUR_TOKEN"</pre>
+
+  <h2>Capability status</h2>
+  <table>
+    <tr><th>Capability</th><th>State</th></tr>
+    <tr><td>UPS 2026/2027 + FedEx 2026/2027 schedule tables with source disclosure</td><td class="ok">Live (client-side browser only)</td></tr>
+    <tr><td>Local loopback batch inference (:9931, zero cloud API calls)</td><td class="ok">Live (on-host loopback)</td></tr>
+    <tr><td>Prepaid gateway + job queue (401 auth, 429 rate limit, 503 &rarr; 202 queued retry)</td><td class="ok">Live (behind Cloudflare quick tunnel)</td></tr>
+    <tr><td>Keyless Base mainnet on-chain check (native ETH &amp; ERC-20 USDC) + 409 replay lock</td><td class="ok">Live (Base Mainnet only)</td></tr>
+    <tr><td>Algorand settlement rail</td><td>Not yet active — deferred until funded</td></tr>
+  </table>
+
+  <h2>Data honesty &amp; disclosures</h2>
+  <p class="note">UPS 2027 amounts in the browser checker are third-party sourced (D'Arrigo Consulting, ShipScience, Logistics Management,
      eComparcel Partners; read 2026-12-09); UPS's own 2027 Rate &amp; Service Guide is due 2026-12-21 and rows are not
      yet checked against it. FedEx 2026/2027 amounts are transcribed from FedEx's own published surcharge-change
      document. Fuel surcharge is weekly-indexed and not tabulated; DAS/AH depend on ZIP lists not captured.
-     Negotiated accounts lawfully pay different amounts. Not affiliated with UPS or FedEx. Informational only.</p>
+     Negotiated accounts lawfully pay different amounts. Not affiliated with UPS or FedEx. Informational only.
+     Prepaid API credits are non-refundable once redeemed; always probe <code>/health</code> first. For volume or custom invoice batch runs, open the <a href="https://github.com/cincinnatus-management/ups-surcharge-audit/issues/new?template=waitlist-request.yml">waitlist form</a> or email info@cincinnatusmanagement.com.</p>
 
   <h2>Contact &amp; entity</h2>
   <p class="note">Cincinnatus Management LLC &middot; 12060 Trotwood Dr, Austin, TX 78753-6967 &middot;

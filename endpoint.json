@@ -1,21 +1,50 @@
 {
-  "service": "surcharge-audit-api",
+  "service": "surcharge-audit-batch-gateway",
   "entity": "Cincinnatus Management LLC",
-  "updated_utc": "2026-12-10T23:02:00Z",
-  "status": "planned",
-  "in_service": false,
-  "accepts_payments": false,
-  "payment_instructions_published": false,
-  "notes": "No metered endpoint and no payment acceptance exist today. Settlement addresses will be published ONLY at gateway launch on this file; do not send funds to any address claiming to be ours before then.",
+  "updated_utc": "2026-12-10T23:44:00Z",
+  "status": "live_beta",
+  "in_service": true,
+  "accepts_payments": true,
+  "payment_instructions_published": true,
+  "gateway_base_url": "https://stuffed-prepared-jacob-aircraft.trycloudflare.com",
+  "tunnel_disclosure": "Served via host-backed Cloudflare quick tunnel. Always probe GET {gateway_base_url}/health and confirm HTTP 200 with upstream_9931_ok=true before sending any on-chain payment.",
+  "privacy_separation": "Free client-side parcel surcharge checker at /ups-surcharge-audit/ runs 100% in your browser (no data leaves browser). The opt-in paid batch verification API below sends submitted JSON items over HTTPS to our host-local loopback inference server (:9931, zero third-party cloud API forwarding).",
   "free_now": {
     "client_side_checker": "https://cincinnatusmanagement.com/ups-surcharge-audit/",
     "api_status_page": "https://cincinnatusmanagement.com/ups-surcharge-audit/api.html",
+    "source_gateway": "https://github.com/cincinnatus-management/ups-surcharge-audit/tree/main/gateway",
     "waitlist": "https://github.com/cincinnatus-management/ups-surcharge-audit/issues/new?template=waitlist-request.yml"
   },
-  "planned": {
-    "gateway": "loopback-only :9931 behind rate-limited auth gateway; never exposed directly",
-    "settlement": "prepaid on-chain verification (USDC/ETH on Base, ALGO on Algorand) before job start; 503 capacity responses become 202 queued",
-    "settlement_addresses": "published at gateway launch only"
+  "endpoints": {
+    "health": "GET /health",
+    "redeem_payment_for_bearer_token": "POST /v1/token {\"tx_hash\": \"0x...\", \"asset\": \"ETH\" | \"USDC\"}",
+    "submit_batch_job": "POST /v1/jobs (Authorization: Bearer <token>; returns 202 queued; 1..25 items)",
+    "poll_job_receipt": "GET /v1/jobs/{job_id} (Authorization: Bearer <token>; 202 while queued/running, 200 with SHA-256 chain receipt when done)"
+  },
+  "settlement": {
+    "rail": "base_only_day_1",
+    "chain": "Base Mainnet",
+    "chain_id": 8453,
+    "recipient": "0xDAF6fb7E46C8aC7eE58fD2FA76675d62489948a1",
+    "min_confirmations": 1,
+    "accepted_assets": [
+      {
+        "asset": "ETH",
+        "type": "native",
+        "min_amount": "0.0005",
+        "credits_per_unit": "1 batch job (up to 25 items) per 0.0005 ETH"
+      },
+      {
+        "asset": "USDC",
+        "type": "erc20",
+        "contract": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+        "decimals": 6,
+        "min_amount": "1.00",
+        "credits_per_unit": "1 batch job (up to 25 items) per 1.00 USDC"
+      }
+    ],
+    "inactive_rails_do_not_send": ["Algorand / ALGO / USDCa (not yet active)"],
+    "controls": "Keyless Base JSON-RPC verification, SQLite tx_hash replay protection (409), bearer-token auth (401), per-IP rate limiting (429), :9931 503->202 queued retry."
   },
   "contact": "info@cincinnatusmanagement.com",
   "postal_address": "12060 Trotwood Dr, Austin, TX 78753-6967"
