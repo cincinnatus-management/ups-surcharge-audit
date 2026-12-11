@@ -6,5 +6,6 @@ Free, client-side web tool that checks UPS and FedEx surcharge amounts on an inv
 - **Privacy:** runs entirely in your browser. Invoice files are parsed locally and never uploaded; the page makes no network requests.
 - **License:** MIT (see LICENSE).
 - **Limits:** checks surcharge line items against the embedded schedule tables only; it is not a full invoice audit and does not file adjustments or claims on your behalf.
+- **Batch verification API (prepaid, Base ETH/USDC, opt-in, live beta):** https://cincinnatusmanagement.com/ups-surcharge-audit/api.html
 
 Maintained by Cincinnatus Management LLC.
