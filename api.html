@@ -33,7 +33,7 @@
   <div class="status" id="status">
     <b>Status: LIVE BETA (Base-only prepaid settlement).</b>
     The prepaid batch-verification gateway is running at
-    <code>https://stuffed-prepared-jacob-aircraft.trycloudflare.com</code>.
+    <code>https://varying-pro-alternatives-yellow.trycloudflare.com</code>.
     This is a newly launched beta with zero prior external purchases. Always read <a href="./endpoint.json">endpoint.json</a> and check <code>GET /health</code> (HTTP 200, <code>upstream_9931_ok: true</code>) before sending payment.
   </div>
 
@@ -51,7 +51,7 @@
 
   <table>
     <tr><th>Parameter</th><th>Live Day-1 Value</th></tr>
-    <tr><td>Gateway base URL</td><td><code>https://stuffed-prepared-jacob-aircraft.trycloudflare.com</code> (confirm current URL in <a href="./endpoint.json">endpoint.json</a>)</td></tr>
+    <tr><td>Gateway base URL</td><td><code>https://varying-pro-alternatives-yellow.trycloudflare.com</code> (confirm current URL in <a href="./endpoint.json">endpoint.json</a>)</td></tr>
     <tr><td>Settlement network</td><td><b>Base Mainnet (Chain ID 8453) only</b> — Algorand is not active yet; do not send ALGO/ASA</td></tr>
     <tr><td>Recipient wallet (Cincinnatus Management LLC self-custody)</td><td><code>0xDAF6fb7E46C8aC7eE58fD2FA76675d62489948a1</code></td></tr>
     <tr><td>Accepted assets &amp; pricing</td><td><b>Native Base ETH</b>: <code>&ge; 0.0005 ETH</code> per batch credit (up to 25 items/job)<br><b>Base USDC</b> (ERC-20 <code>0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913</code>): <code>&ge; 1.00 USDC</code> per batch credit (up to 25 items/job)</td></tr>
@@ -61,24 +61,24 @@
 
   <h2>3. Quickstart (3 HTTP calls)</h2>
   <pre># 1. Verify gateway and local inference host are up before paying
-curl -s https://stuffed-prepared-jacob-aircraft.trycloudflare.com/health
+curl -s https://varying-pro-alternatives-yellow.trycloudflare.com/health
 
 # 2. After sending >= 0.0005 ETH or >= 1.00 USDC on Base to
 #    0xDAF6fb7E46C8aC7eE58fD2FA76675d62489948a1, redeem tx_hash for a Bearer token
-curl -s -X POST https://stuffed-prepared-jacob-aircraft.trycloudflare.com/v1/token \
+curl -s -X POST https://varying-pro-alternatives-yellow.trycloudflare.com/v1/token \
   -H "Content-Type: application/json" \
   -d '{"tx_hash":"0xYOUR_CONFIRMED_BASE_TX_HASH","asset":"ETH"}'
 # -> 200 {"token": "cinc_...", "token_type": "Bearer", "credits_granted": 1, ...}
 
 # 3. Queue a batch verification job (1..25 items) -> 202 Accepted
-curl -s -X POST https://stuffed-prepared-jacob-aircraft.trycloudflare.com/v1/jobs \
+curl -s -X POST https://varying-pro-alternatives-yellow.trycloudflare.com/v1/jobs \
   -H "Authorization: Bearer cinc_YOUR_TOKEN" \
   -H "Content-Type: application/json" \
   -d '{"items":[{"id":"arith","prompt":"Reply with only the number: 17+25","expect_contains":"42"}]}'
 # -> 202 {"job_id": "job_...", "status": "queued", "poll_url": "/v1/jobs/job_..."}
 
 # 4. Poll until 200 OK with SHA-256 hash-chained receipt
-curl -s https://stuffed-prepared-jacob-aircraft.trycloudflare.com/v1/jobs/job_... \
+curl -s https://varying-pro-alternatives-yellow.trycloudflare.com/v1/jobs/job_... \
   -H "Authorization: Bearer cinc_YOUR_TOKEN"</pre>
 
   <h2>Capability status</h2>
