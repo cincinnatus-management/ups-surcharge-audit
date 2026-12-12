@@ -1,12 +1,12 @@
 {
   "service": "surcharge-audit-batch-gateway",
   "entity": "Cincinnatus Management LLC",
-  "updated_utc": "2026-12-11T19:46:00Z",
+  "updated_utc": "2026-12-12T06:18:21Z",
   "status": "live_beta",
   "in_service": true,
   "accepts_payments": true,
   "payment_instructions_published": true,
-  "gateway_base_url": "https://varying-pro-alternatives-yellow.trycloudflare.com",
+  "gateway_base_url": "https://copyright-offers-independent-anyway.trycloudflare.com",
   "tunnel_disclosure": "Served via host-backed Cloudflare quick tunnel. Always probe GET {gateway_base_url}/health and confirm HTTP 200 with upstream_9931_ok=true before sending any on-chain payment.",
   "privacy_separation": "Free client-side parcel surcharge checker at /ups-surcharge-audit/ runs 100% in your browser (no data leaves browser). The opt-in paid batch verification API below sends submitted JSON items over HTTPS to our host-local loopback inference server (:9931, zero third-party cloud API forwarding).",
   "free_now": {
@@ -43,7 +43,9 @@
         "credits_per_unit": "1 batch job (up to 25 items) per 1.00 USDC"
       }
     ],
-    "inactive_rails_do_not_send": ["Algorand / ALGO / USDCa (not yet active)"],
+    "inactive_rails_do_not_send": [
+      "Algorand / ALGO / USDCa (not yet active)"
+    ],
     "controls": "Keyless Base JSON-RPC verification, SQLite tx_hash replay protection (409), bearer-token auth (401), per-IP rate limiting (429), :9931 503->202 queued retry."
   },
   "contact": "info@cincinnatusmanagement.com",
